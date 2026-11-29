@@ -29,6 +29,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   await cargarMenuDesdeBD(selectPlato);
 
+  // Si el cliente llegó desde el menú del inicio (reservar.html?plato=...), deja ese plato elegido
+  const platoURL = new URLSearchParams(window.location.search).get("plato");
+  if (platoURL && selectPlato && catalogoPlatos[platoURL]) {
+    selectPlato.value = platoURL;
+    actualizarResumenPlato(platoURL);
+  }
+
   if (selectPlato) {
     selectPlato.addEventListener("change", (e) => {
       const platoSeleccionado = e.target.value;

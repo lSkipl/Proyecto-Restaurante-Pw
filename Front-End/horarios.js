@@ -78,7 +78,7 @@ function configurarBotonCerrar(usuario) {
   }
 }
 
-/* --- Gestión del Modal: Agregar / Vincular Trabajador --- */
+/* --- Gestión del Modal: Agregar / Vincular / Modificar Trabajador --- */
 function configurarModalTrabajador(usuarioLogueado, esAdmin) {
   const modal = document.getElementById("modal-trabajador");
   const btnAbrir = document.getElementById("btn-abrir-modal-trabajador");
@@ -93,8 +93,14 @@ function configurarModalTrabajador(usuarioLogueado, esAdmin) {
   const abrirModal = () => {
     form.reset();
     limpiarAvisoRut();
+    const tituloModal = document.querySelector("#modal-trabajador h2, #modal-trabajador h3");
+    if (tituloModal) tituloModal.textContent = "Agregar trabajador";
+
     const btnSubmit = document.getElementById("btn-guardar-trabajador");
-    if (btnSubmit) btnSubmit.disabled = false;
+    if (btnSubmit) {
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = "Guardar trabajador";
+    }
     modal.hidden = false;
     modal.style.display = "flex";
     if (inputRut) inputRut.focus();
@@ -123,7 +129,7 @@ function configurarModalTrabajador(usuarioLogueado, esAdmin) {
     });
   }
 
-  // Envío del formulario para registrar o vincular trabajador
+  // Envío del formulario para registrar, vincular o actualizar trabajador
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
@@ -175,11 +181,11 @@ function configurarModalTrabajador(usuarioLogueado, esAdmin) {
       cerrarModal();
       mostrarToast(data.mensaje || "Trabajador registrado con éxito.", "success");
 
-      // Recargar selector y dejar seleccionado al trabajador recién agregado
+      // Recargar selector y dejar seleccionado al trabajador recién agregado/editado
       await cargarTrabajadores(usuarioLogueado, esAdmin, data.id_usuario);
 
     } catch (err) {
-      console.error("Error creando trabajador:", err);
+      console.error("Error creando/actualizando trabajador:", err);
       mostrarAvisoRut("Error de conexión con el servidor al guardar.", "error");
     } finally {
       if (btnSubmit) {
@@ -198,6 +204,7 @@ async function verificarRutEnBD(rutRaw) {
   }
 
   const btnSubmit = document.getElementById("btn-guardar-trabajador");
+  const tituloModal = document.querySelector("#modal-trabajador h2, #modal-trabajador h3");
 
   try {
     const res = await fetch(`${API_URL}/Trabajadores/BuscarRut/${encodeURIComponent(rut)}`, {
@@ -207,33 +214,72 @@ async function verificarRutEnBD(rutRaw) {
     if (!res.ok) return;
     const info = await res.json();
 
+    // CASO 1: RUT totalmente nuevo
     if (!info.existe) {
-      mostrarAvisoRut("RUT nuevo: se creará un registro unificado en la colección usuario.", "info");
-      if (btnSubmit) btnSubmit.disabled = false;
+      if (tituloModal) tituloModal.textContent = "Agregar trabajador";
+      if (btnSubmit) {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = "Guardar trabajador";
+      }
+      mostrarAvisoRut("RUT nuevo: se creará un trabajador desde cero en la base de datos.", "info");
       return;
     }
 
-    if (info.es_trabajador) {
-      mostrarAvisoRut(
-        `Este RUT ya está registrado como trabajador (${info.nombre} ${info.apellido} — ${info.cargo}). No se puede duplicar.`,
-        "error"
-      );
-      if (btnSubmit) btnSubmit.disabled = true;
-      return;
-    }
-
-    // Existe como cliente (hizo reservas previas) -> autocompletar y permitir vincular
+    // Autocompletar datos base (sirve tanto para cliente como para trabajador existente)
     const inputNombre = document.getElementById("trab-nombre");
     const inputApellido = document.getElementById("trab-apellido");
     const inputContacto = document.getElementById("trab-contacto");
+    const selectCargo = document.getElementById("trab-cargo");
+    const inputCorreo = document.getElementById("trab-correo");
+    const inputClave = document.getElementById("trab-clave");
 
-    if (inputNombre && info.nombre) inputNombre.value = info.nombre;
-    if (inputApellido && info.apellido) inputApellido.value = info.apellido;
-    if (inputContacto && info.contacto) inputContacto.value = info.contacto;
+    if (inputNombre) inputNombre.value = info.nombre || "";
+    if (inputApellido) inputApellido.value = info.apellido || "";
+    if (inputContacto) inputContacto.value = info.contacto || "";
 
-    if (btnSubmit) btnSubmit.disabled = false;
+    // CASO 2: Ya es un trabajador -> Modo Edición
+    if (info.es_trabajador) {
+      if (selectCargo && info.cargo) {
+        const normalizar = (s) =>
+          String(s || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .trim()
+            .toLowerCase();
+
+        const cargoBuscado = normalizar(info.cargo);
+        const opcionMatch = Array.from(selectCargo.options).find(
+          (opt) => normalizar(opt.value) === cargoBuscado || normalizar(opt.textContent) === cargoBuscado
+        );
+        if (opcionMatch) {
+          selectCargo.value = opcionMatch.value;
+        }
+      }
+
+      if (inputCorreo) inputCorreo.value = info.correo || "";
+      if (inputClave && !inputClave.value) inputClave.value = "alamos123";
+
+      if (tituloModal) tituloModal.textContent = "Modificar trabajador";
+      if (btnSubmit) {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = "Actualizar trabajador";
+      }
+
+      mostrarAvisoRut(
+        `Trabajador encontrado (${info.nombre} ${info.apellido}). Puedes editar sus datos, cargo o correo y guardar los cambios.`,
+        "warning"
+      );
+      return;
+    }
+
+    // CASO 3: Existe solo como cliente -> Vincular sin duplicar
+    if (tituloModal) tituloModal.textContent = "Vincular trabajador";
+    if (btnSubmit) {
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = "Guardar trabajador";
+    }
     mostrarAvisoRut(
-      `Cliente encontrado (${info.nombre} ${info.apellido}). Al guardar se vinculará su perfil de trabajador al mismo registro sin duplicar usuarios.`,
+      `Cliente encontrado (${info.nombre} ${info.apellido}). Al guardar se vinculará su perfil laboral sin duplicar su registro.`,
       "success"
     );
   } catch (err) {

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Menú | Álamos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="Styles/Administrador.css" />
+  <link rel="stylesheet" href="Styles/menu-admin.css?v=2" />
+</head>
+<body>
+  <div class="admin-layout">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header" style="padding: 1.5rem 1rem;">
+        <h2 style="margin: 0; font-size: 1.4rem; font-weight: 700; color: #fff;">Álamos</h2>
+        <p style="margin: 0.25rem 0 0; font-size: 0.85rem; color: #a3b899;">Gestión de la Carta</p>
+      </div>
+
+      <nav class="sidebar-nav" style="display: flex; flex-direction: column; gap: 0.5rem; padding: 0 1rem; flex-grow: 1;">
+        <a href="reservas.html" id="linkReservas" class="nav-item" style="display: block; padding: 0.75rem 1rem; border-radius: 8px; text-decoration: none; color: #fff; font-weight: 500;">
+          Reservas
+        </a>
+        <a href="horarios.html" id="linkHorarios" class="nav-item" style="display: block; padding: 0.75rem 1rem; border-radius: 8px; text-decoration: none; color: #fff; font-weight: 500;">
+          Horarios y Turnos
+        </a>
+        <a href="menu-admin.html" id="linkMenu" class="nav-item active" style="display: block; padding: 0.75rem 1rem; border-radius: 8px; text-decoration: none; background-color: #f4f6f0; color: #1a2e1d !important; font-weight: 700;">
+          Menú
+        </a>
+        <a href="index.html" class="nav-item" style="display: block; padding: 0.75rem 1rem; border-radius: 8px; text-decoration: none; color: #fff; font-weight: 500;">
+          Ver Sitio Web
+        </a>
+      </nav>
+
+      <div class="sidebar-footer" style="padding: 1.5rem 1rem;">
+        <a href="javascript:void(0)" id="btnCerrarSesion" class="btn-logout" style="display: block; padding: 0.75rem 1rem; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #ffb4ab; text-decoration: none; font-size: 0.9rem; font-weight: 500;">
+          Cerrar sesión
+        </a>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="page-header-menu">
+        <div>
+          <p class="eyebrow">Carta del restaurante</p>
+          <h1 class="page-title">Menú</h1>
+          <p id="page-subtitle" class="page-subtitle">Revisa los platos de la carta, modifícalos o agrega uno nuevo.</p>
+        </div>
+        <button type="button" id="btn-nuevo" class="btn-menu btn-menu-primary">+ Agregar nuevo plato</button>
+      </header>
+
+      <section class="stats-grid" aria-label="Resumen del menú">
+        <article class="card stat">
+          <p class="stat-label">Platos publicados</p>
+          <p id="stat-total" class="stat-value">0</p>
+          <p class="stat-hint">En la carta actual</p>
+        </article>
+        <article class="card stat">
+          <p class="stat-label">Precio promedio</p>
+          <p id="stat-promedio" class="stat-value">$0</p>
+          <p class="stat-hint">Entre todos los platos</p>
+        </article>
+        <article class="card stat">
+          <p class="stat-label">Plato de mayor precio</p>
+          <p id="stat-caro" class="stat-value">—</p>
+          <p id="stat-caro-nombre" class="stat-hint">Sin platos</p>
+        </article>
+      </section>
+
+      <section class="card toolbar-menu" aria-label="Buscar platos">
+        <div>
+          <h2 class="table-title">Platos del menú</h2>
+          <p id="results-count" class="text-xs muted">Cargando...</p>
+        </div>
+        <div class="field">
+          <label for="buscar" class="label">Buscar</label>
+          <input id="buscar" type="search" class="input input-sm" placeholder="Nombre o descripción" autocomplete="off" />
+        </div>
+      </section>
+
+      <p id="estado-menu" class="estado-menu" role="status" aria-live="polite"></p>
+      <ul id="lista-platos" class="admin-menu-grid"></ul>
+    </main>
+  </div>
+
+  <div id="toast-container" style="position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999;"></div>
+
+  <!-- Ventana: agregar / modificar plato -->
+  <div id="modal-plato" class="modal-cliente hidden" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div class="modal-contenido">
+      <button type="button" id="modal-cerrar" class="modal-cerrar" aria-label="Cerrar sin guardar">&times;</button>
+      <h3 id="modal-titulo">Agregar nuevo plato</h3>
+      <hr />
+      <form id="form-plato" novalidate>
+        <div class="field">
+          <label for="plato-nombre" class="label">Nombre del plato</label>
+          <input id="plato-nombre" class="input" type="text" maxlength="80" autocomplete="off" />
+          <p id="error-nombre" class="field-error" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="plato-descripcion" class="label">Descripción</label>
+          <textarea id="plato-descripcion" class="textarea" rows="3" maxlength="300" placeholder="Ingredientes principales"></textarea>
+          <p id="error-descripcion" class="field-error" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="plato-precio" class="label">Precio (CLP)</label>
+          <input id="plato-precio" class="input" type="number" min="1" step="1" inputmode="numeric" />
+          <p id="error-precio" class="field-error" role="alert"></p>
+        </div>
+        <div class="modal-acciones">
+          <button type="submit" id="btn-guardar-plato" class="btn-menu btn-menu-primary">Aceptar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Ventana: confirmar eliminación -->
+  <div id="modal-eliminar" class="modal-cliente hidden" role="alertdialog" aria-modal="true" aria-labelledby="eliminar-titulo">
+    <div class="modal-contenido">
+      <button type="button" id="modal-eliminar-cerrar" class="modal-cerrar" aria-label="Cerrar">&times;</button>
+      <h3 id="eliminar-titulo">Eliminar plato</h3>
+      <hr />
+      <p>¿Seguro que quieres eliminar <strong id="eliminar-nombre"></strong> del menú? Las reservas ya registradas no se modifican.</p>
+      <div class="modal-acciones">
+        <button type="button" id="btn-cancelar-eliminar" class="btn-menu btn-menu-secondary">Cancelar</button>
+        <button type="button" id="btn-confirmar-eliminar" class="btn-menu btn-menu-danger">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="menu-admin.js?v=2"></script>
+</body>
+</html>

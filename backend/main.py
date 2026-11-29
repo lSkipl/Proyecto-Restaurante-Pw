@@ -23,7 +23,7 @@ app.include_router(Menu.router)
 app.include_router(Transaccion.router)
 #app.include_router(alter.router)
 
-# 3. Ruta a la carpeta Front-End
+# 3. Ruta a la carpeta Front-End (sube 3 niveles: backend -> Back-End -> Proyecto Restaurante)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FRONTEND_DIR = os.path.join(BASE_DIR, "Front-End")
 

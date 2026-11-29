@@ -4,15 +4,32 @@ from typing import List, Optional
 from database import get_db
 from bson import ObjectId
 from bson.errors import InvalidId
+from pymongo.errors import DuplicateKeyError
 
-# Se registran ambos prefijos para compatibilidad absoluta con el frontend
+# Se registran rutas completas para compatibilidad absoluta con el frontend
 router = APIRouter(tags=["Trabajadores"])
-
 
 
 class LoginIn(BaseModel):
     Correo: str
     Clave: str
+
+
+class CrearTrabajadorIn(BaseModel):
+    identificador: Optional[str] = None
+    rut: Optional[str] = None
+    nombre: Optional[str] = None
+    Nombre: Optional[str] = None
+    apellido: Optional[str] = None
+    Apellido: Optional[str] = None
+    telefono: Optional[str] = None
+    contacto: Optional[str] = None
+    cargo: Optional[str] = None
+    Cargo: Optional[str] = None
+    correo: Optional[str] = None
+    Correo: Optional[str] = None
+    clave: Optional[str] = None
+    Clave: Optional[str] = None
 
 
 class HorarioTurno(BaseModel):
@@ -26,7 +43,6 @@ class ActualizarHorariosIn(BaseModel):
     horarios: List[HorarioTurno]
 
 
-
 def get_coleccion_usuarios(db):
     """Retorna la colección adecuada admitiendo 'usuarios' o 'usuario'."""
     nombres = db.list_collection_names()
@@ -34,6 +50,122 @@ def get_coleccion_usuarios(db):
         return db.usuarios
     return db.usuario
 
+
+@router.get("/Trabajadores/BuscarRut/{rut}")
+def buscar_usuario_por_rut(rut: str):
+    db = get_db()
+    usuarios_col = get_coleccion_usuarios(db)
+
+    rut_buscado = rut.strip()
+    rut_sin_puntos = rut_buscado.replace(".", "")
+    rut_limpio = rut_sin_puntos.replace("-", "").lower()
+
+    usuario = usuarios_col.find_one({
+        "$or": [
+            {"id_usuario": rut_buscado},
+            {"identificador": rut_buscado},
+            {"id_usuario": rut_sin_puntos},
+            {"identificador": rut_sin_puntos},
+            {"id_usuario": rut_limpio},
+            {"identificador": rut_limpio}
+        ]
+    })
+
+    # El frontend espera 200 OK con existe: False cuando es un RUT nuevo
+    if not usuario:
+        return {
+            "existe": False,
+            "es_trabajador": False
+        }
+
+    info_trab = usuario.get("trabajador") or {}
+    return {
+        "existe": True,
+        "id": str(usuario["_id"]),
+        "id_usuario": str(usuario["_id"]),
+        "identificador": usuario.get("identificador") or usuario.get("id_usuario") or rut_buscado,
+        "nombre": usuario.get("nombre", ""),
+        "apellido": usuario.get("apellido", ""),
+        "contacto": usuario.get("contacto") or usuario.get("telefono", ""),
+        "es_trabajador": bool(info_trab),
+        "cargo": info_trab.get("cargo", ""),
+        "correo": info_trab.get("correo", "")
+    }
+
+
+@router.post("/Trabajadores/Crear")
+def crear_trabajador(datos: CrearTrabajadorIn):
+    db = get_db()
+    usuarios_col = get_coleccion_usuarios(db)
+
+    rut = (datos.identificador or datos.rut or "").strip()
+    nombre = (datos.nombre or datos.Nombre or "").strip()
+    apellido = (datos.apellido or datos.Apellido or "").strip()
+    telefono = (datos.telefono or datos.contacto or "").strip()
+    cargo = (datos.cargo or datos.Cargo or "garzon").strip()
+    correo = (datos.correo or datos.Correo or "").strip().lower()
+    clave = (datos.clave or datos.Clave or "alamos123").strip()
+
+    if not rut or not nombre or not apellido or not correo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Faltan campos obligatorios (RUT, nombre, apellido o correo)."
+        )
+
+    rut_sin_puntos = rut.replace(".", "")
+    filtro_rut = {
+        "$or": [
+            {"id_usuario": rut},
+            {"identificador": rut},
+            {"id_usuario": rut_sin_puntos},
+            {"identificador": rut_sin_puntos}
+        ]
+    }
+
+    usuario_existente = usuarios_col.find_one(filtro_rut)
+    horarios_previos = []
+    if usuario_existente and isinstance(usuario_existente.get("trabajador"), dict):
+        horarios_previos = usuario_existente["trabajador"].get("horarios", [])
+
+    try:
+        usuarios_col.update_one(
+            filtro_rut if usuario_existente else {"id_usuario": rut},
+            {
+                "$set": {
+                    "id_usuario": rut,
+                    "identificador": rut,
+                    "nombre": nombre,
+                    "apellido": apellido,
+                    "contacto": telefono,
+                    "trabajador": {
+                        "correo": correo,
+                        "clave_hash": clave,
+                        "cargo": cargo,
+                        "horarios": horarios_previos
+                    }
+                }
+            },
+            upsert=True
+        )
+
+        # Recuperamos el documento guardado para devolver su _id exacto al frontend
+        doc_guardado = usuarios_col.find_one(filtro_rut)
+        id_str = str(doc_guardado["_id"]) if doc_guardado else None
+
+        return {
+            "mensaje": "Trabajador registrado y vinculado con éxito.",
+            "id_usuario": id_str
+        }
+    except DuplicateKeyError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="El correo institucional ya pertenece a otro trabajador."
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al guardar trabajador: {str(e)}"
+        )
 
 
 @router.post("/Trabajadores/Login")
@@ -73,7 +205,6 @@ def login(credenciales: LoginIn):
             "Correo": datos_trabajador.get("correo")
         }
     }
-
 
 
 @router.get("/Trabajadores/Listar")

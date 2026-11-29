@@ -14,7 +14,12 @@ router = APIRouter(prefix="/Reservas", tags=["Reservas"])
 
 # --- Inicialización de Índices de Integridad NoSQL ---
 def inicializar_indices():
-  
+    """
+    Crea los índices documentados para garantizar la integridad de datos:
+    1. Garantía de Cero Sobreventas (Índice compuesto único por fecha, hora y lugar).
+    2. Unicidad y búsqueda rápida por código de reserva.
+    3. Unicidad de correo institucional para usuarios/trabajadores.
+    """
     try:
         db = get_db()
         # 1. Índice compuesto único para evitar sobreventas en la misma mesa/horario
@@ -22,14 +27,6 @@ def inicializar_indices():
             [("fecha", 1), ("hora", 1), ("lugar", 1)],
             unique=True,
             name="idx_reserva_fecha_hora_lugar_unique"
-        )
-        
-        # Índice compuesto alternativo si se usa el campo unificado fecha_hora
-        db.reservas.create_index(
-            [("fecha_hora", 1), ("lugar", 1)],
-            unique=True,
-            sparse=True,
-            name="idx_reserva_fecha_lugar_unique"
         )
 
         # 2. Índice único para código de reserva pública

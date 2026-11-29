@@ -1,13 +1,13 @@
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 from typing import List, Optional
+from pymongo.errors import DuplicateKeyError
 from database import get_db
 from bson import ObjectId
 from bson.errors import InvalidId
 
 # Se registran ambos prefijos para compatibilidad absoluta con el frontend
 router = APIRouter(tags=["Trabajadores"])
-
 
 
 class LoginIn(BaseModel):
@@ -26,6 +26,15 @@ class ActualizarHorariosIn(BaseModel):
     horarios: List[HorarioTurno]
 
 
+class CrearTrabajadorIn(BaseModel):
+    rut: str
+    nombre: str
+    apellido: str
+    contacto: str
+    correo: str
+    clave: str
+    cargo: str
+
 
 def get_coleccion_usuarios(db):
     """Retorna la colección adecuada admitiendo 'usuarios' o 'usuario'."""
@@ -34,6 +43,22 @@ def get_coleccion_usuarios(db):
         return db.usuarios
     return db.usuario
 
+
+def construir_filtro_rut(rut: str) -> dict:
+    """Genera un filtro flexible para encontrar un RUT con o sin puntos/guion."""
+    rut_trim = rut.strip()
+    rut_sin_puntos = rut_trim.replace(".", "")
+    rut_limpio = rut_sin_puntos.lower().replace("-", "")
+    return {
+        "$or": [
+            {"id_usuario": rut_trim},
+            {"identificador": rut_trim},
+            {"id_usuario": rut_sin_puntos},
+            {"identificador": rut_sin_puntos},
+            {"id_usuario": rut_limpio},
+            {"identificador": rut_limpio}
+        ]
+    }
 
 
 @router.post("/Trabajadores/Login")
@@ -74,6 +99,134 @@ def login(credenciales: LoginIn):
         }
     }
 
+
+@router.get("/Trabajadores/BuscarRut/{rut}")
+def verificar_usuario_por_rut(rut: str):
+    """
+    Comprueba si el RUT ya existe en la colección usuario (por ejemplo, si hizo reservas previas)
+    para evitar duplicados y autocompletar sus datos personales.
+    """
+    db = get_db()
+    usuarios_col = get_coleccion_usuarios(db)
+    usuario = usuarios_col.find_one(construir_filtro_rut(rut))
+
+    if not usuario:
+        return {"existe": False, "es_trabajador": False}
+
+    es_trabajador = bool(usuario.get("trabajador"))
+    return {
+        "existe": True,
+        "es_trabajador": es_trabajador,
+        "nombre": usuario.get("nombre", ""),
+        "apellido": usuario.get("apellido", ""),
+        "contacto": usuario.get("contacto", ""),
+        "cargo": usuario.get("trabajador", {}).get("cargo", "") if es_trabajador else ""
+    }
+
+
+@router.post("/Trabajadores/Crear")
+def crear_o_vincular_trabajador(datos: CrearTrabajadorIn):
+    """
+    Registra un nuevo trabajador en la colección usuario.
+    Si el RUT ya existía como cliente (por haber realizado reservas),
+    vincula el subdocumento 'trabajador' al registro existente sin duplicar usuarios.
+    """
+    db = get_db()
+    usuarios_col = get_coleccion_usuarios(db)
+
+    rut_norm = datos.rut.strip()
+    correo_norm = datos.correo.strip().lower()
+    nombre_norm = datos.nombre.strip()
+    apellido_norm = datos.apellido.strip()
+    contacto_norm = datos.contacto.strip()
+    clave_norm = datos.clave.strip()
+    cargo_norm = datos.cargo.strip().lower()
+
+    if not all([rut_norm, correo_norm, nombre_norm, apellido_norm, contacto_norm, clave_norm, cargo_norm]):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Todos los campos obligatorios deben estar completos."
+        )
+
+    try:
+        # 1. Validar que el correo institucional no esté ocupado por otro trabajador
+        correo_en_uso = usuarios_col.find_one({"trabajador.correo": correo_norm})
+        if correo_en_uso:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"El correo '{correo_norm}' ya está asignado a otro trabajador."
+            )
+
+        # 2. Buscar si la persona ya existe en la colección 'usuario' por su RUT
+        usuario_existente = usuarios_col.find_one(construir_filtro_rut(rut_norm))
+
+        objeto_trabajador = {
+            "correo": correo_norm,
+            "clave": clave_norm,
+            "clave_hash": clave_norm,
+            "cargo": cargo_norm,
+            "horarios": []
+        }
+
+        if usuario_existente:
+            # Si ya tiene perfil de trabajador, evitar duplicado
+            if usuario_existente.get("trabajador"):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"El RUT '{rut_norm}' ya se encuentra registrado como trabajador."
+                )
+
+            # Si existía solo como cliente (hizo reservas), se actualiza el mismo documento
+            usuarios_col.update_one(
+                {"_id": usuario_existente["_id"]},
+                {
+                    "$set": {
+                        "id_usuario": usuario_existente.get("id_usuario") or rut_norm,
+                        "identificador": usuario_existente.get("identificador") or rut_norm,
+                        "nombre": nombre_norm,
+                        "apellido": apellido_norm,
+                        "contacto": contacto_norm,
+                        "trabajador": objeto_trabajador
+                    }
+                }
+            )
+
+            return {
+                "mensaje": f"Cliente existente ({nombre_norm} {apellido_norm}) vinculado como trabajador sin duplicar registro.",
+                "vinculado": True,
+                "id_usuario": str(usuario_existente["_id"])
+            }
+
+        # 3. Si no existe en la colección, se crea el documento unificado nuevo
+        nuevo_usuario = {
+            "id_usuario": rut_norm,
+            "identificador": rut_norm,
+            "nombre": nombre_norm,
+            "apellido": apellido_norm,
+            "contacto": contacto_norm,
+            "trabajador": objeto_trabajador
+        }
+
+        resultado = usuarios_col.insert_one(nuevo_usuario)
+
+        return {
+            "mensaje": f"Trabajador {nombre_norm} {apellido_norm} registrado con éxito.",
+            "vinculado": False,
+            "id_usuario": str(resultado.inserted_id)
+        }
+
+    except DuplicateKeyError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Conflicto de integridad: El correo o RUT ingresado ya existe en la base de datos."
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al registrar trabajador en MongoDB: {str(e)}"
+        )
 
 
 @router.get("/Trabajadores/Listar")

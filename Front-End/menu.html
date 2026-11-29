@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menú — Álamos | Cocina de estación</title>
+  <meta name="description" content="Conoce todos los platos de la carta de Álamos y reserva tu mesa." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="Styles/styles.css" />
+  <link rel="stylesheet" href="Styles/menu.css?v=2" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand" aria-label="Álamos, inicio">
+        <span class="brand-mark">A</span>
+        <span class="brand-text">
+          <span class="brand-name">Álamos</span>
+          <span class="brand-tagline">Cocina de estación</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Principal">
+        <ul>
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="menu.html" aria-current="page">Menú</a></li>
+          <li><a href="reservar.html">Reservar</a></li>
+          <li><a href="consultar.html">Consultar reserva</a></li>
+        </ul>
+      </nav>
+
+      <a href="login.html" class="btn btn-outline btn-sm">
+        <span class="label-long">Acceso del personal</span>
+        <span class="label-short">Personal</span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8" r="5" />
+          <path d="M20 21a8 8 0 0 0-16 0" />
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section id="menu" class="menu-section menu-section--page" aria-labelledby="menu-title">
+      <div class="container">
+        <div class="menu-head">
+          <div>
+            <p class="eyebrow">Nuestra carta</p>
+            <h1 id="menu-title" class="menu-title">Menú</h1>
+            <p class="menu-lead">
+              Una carta que cambia con la estación. Revisa los platos disponibles y reserva tu mesa con el que más te guste.
+            </p>
+          </div>
+
+          <div class="menu-controls">
+            <label class="menu-control" for="menu-orden">
+              Ordenar por
+              <select id="menu-orden">
+                <option value="nombre">Nombre (A–Z)</option>
+                <option value="precio-asc">Precio: menor a mayor</option>
+                <option value="precio-desc">Precio: mayor a menor</option>
+              </select>
+            </label>
+            <label class="menu-control" for="menu-precio-max">
+              Precio máximo ($)
+              <input id="menu-precio-max" type="number" min="0" step="500" inputmode="numeric" placeholder="Sin límite" />
+            </label>
+          </div>
+        </div>
+
+        <p id="menu-estado" class="menu-estado" role="status" aria-live="polite"></p>
+        <ul id="menu-lista" class="menu-grid"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="menu.js?v=2"></script>
+</body>
+</html>

@@ -342,7 +342,8 @@ def consultar_reserva(datos: ConsultarReservaIn):
     db = get_db()
     try:
         rut = datos.identificador.strip()
-        cod = datos.codigo.strip() if datos.codigo else None
+        cod_raw = datos.codigo.strip() if datos.codigo else ""
+        cod = None if cod_raw.lower() in ["", "string", "none", "null"] else cod_raw
 
         rut_limpio = rut.lower().replace(".", "").replace("-", "")
 
@@ -361,10 +362,9 @@ def consultar_reserva(datos: ConsultarReservaIn):
             try:
                 filtro_id = {"_id": ObjectId(cod)}
             except InvalidId:
-                filtro_id = {"id_reserva": int(cod)} if cod.isdigit() else {"_id": cod}
+                filtro_id = {"codigo": cod} if not cod.isdigit() else {"id_reserva": int(cod)}
 
-            cursor = db.reservas.find({"$and": [filtro_id, filtro_usuario]})
-            reservas = list(cursor)
+            reservas = list(db.reservas.find({"$and": [filtro_id, filtro_usuario]}))
 
             if not reservas:
                 if db.reservas.find_one(filtro_id):
@@ -396,7 +396,6 @@ def consultar_reserva(datos: ConsultarReservaIn):
                 estado_texto = str(est).capitalize() if est else "Pendiente"
 
             plato_nombre = reserva.get("platos") or reserva.get("plato", "Sin plato")
-
             total_val = reserva.get("total")
             if not total_val or total_val in ["$0", 0, "0", "$ 0"]:
                 total_val = obtener_precio_plato(db, plato_nombre)

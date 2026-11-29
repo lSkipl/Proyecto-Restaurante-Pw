@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Horarios | Álamos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="Styles/Administrador.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div class="admin-layout">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header" style="padding: 1.5rem 1rem;">
+        <h2 style="margin: 0; font-size: 1.4rem; font-weight: 700; color: #fff;">Álamos</h2>
+        <p style="margin: 0.25rem 0 0; font-size: 0.85rem; color: #a3b899;">Gestión de Turnos</p>
+      </div>
+
+      <nav class="sidebar-nav" style="display: flex; flex-direction: column; gap: 0.5rem; padding: 0 1rem; flex-grow: 1;">
+        <a href="reservas.html" id="linkReservas" class="nav-item" style="display: block; padding: 0.75rem 1rem; border-radius: 8px; text-decoration: none; color: #fff; font-weight: 500;">
+          Reservas
+        </a>
+        <a href="horarios.html" id="linkHorarios" class="nav-item active" style="display: block; padding: 0.75rem 1rem; border-radius: 8px; text-decoration: none; background-color: #f4f6f0; color: #1a2e1d !important; font-weight: 700;">
+          Horarios y Turnos
+        </a>
+        <a href="index.html" class="nav-item" style="display: block; padding: 0.75rem 1rem; border-radius: 8px; text-decoration: none; color: #fff; font-weight: 500;">
+          Ver Sitio Web
+        </a>
+      </nav>
+
+      <div class="sidebar-footer" style="padding: 1.5rem 1rem;">
+        <a href="javascript:void(0)" id="btnCerrarSesion" class="btn-logout" style="display: block; padding: 0.75rem 1rem; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #ffb4ab; text-decoration: none; font-size: 0.9rem; font-weight: 500;">
+          Cerrar sesión
+        </a>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div>
+          <p class="eyebrow">Planificación</p>
+          <h1 class="page-title">Horarios</h1>
+          <p class="page-subtitle">Organiza un turno diario por cada trabajador.</p>
+        </div>
+        <button type="button" id="save-btn" class="btn btn-primary" style="background-color: #1f3d33; color: #ffffff; border: none; border-radius: 6px; padding: 0.6rem 1.25rem; font-weight: 600; cursor: pointer; font-size: 0.875rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+          Guardar cambios
+        </button>
+      </header>
+
+      <section class="card toolbar" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1rem 1.25rem; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px;">
+        <div class="field" style="display: flex; align-items: center; gap: 0.75rem;">
+          <label for="worker" class="label" style="font-weight: 600; font-size: 0.9rem; color: #374151;">Trabajador</label>
+          <select id="worker" class="select" style="padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid #ccc; font-size: 0.9rem; min-width: 240px;">
+            <option value="">Cargando trabajadores...</option>
+          </select>
+        </div>
+
+        <button type="button" id="btn-abrir-modal-trabajador" style="display: inline-flex; align-items: center; gap: 0.45rem; background-color: #eef3f0; color: #1f3d33; border: 1px solid #cfdcd5; border-radius: 6px; padding: 0.55rem 1rem; font-weight: 600; cursor: pointer; font-size: 0.875rem;">
+          <i data-lucide="user-plus" style="width: 16px; height: 16px;"></i>
+          Agregar trabajador
+        </button>
+      </section>
+
+      <section id="days" class="days-grid" aria-label="Turnos de la semana" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem;"></section>
+
+      <section class="notice-row" style="display: flex; align-items: center; gap: 1rem;">
+        <div class="notice" style="display: flex; align-items: center; gap: 0.75rem;">
+          <i data-lucide="triangle-alert" class="icon-md" aria-hidden="true"></i>
+          <div>
+            <p class="notice-title" style="font-weight: 600; margin: 0;">Un turno por día</p>
+            <p class="text-xs muted" style="margin: 0; color: #666;">Si intentas crear otro horario para el mismo día, deberás modificar el turno existente.</p>
+          </div>
+        </div>
+      </section>
+
+      <div id="validation-result" class="validation-result" aria-live="polite" style="margin-top: 1rem;"></div>
+    </main>
+  </div>
+
+  <!-- Ventana Emergente: Registrar / Vincular Trabajador -->
+  <div id="modal-trabajador" role="dialog" aria-modal="true" aria-labelledby="modal-trabajador-titulo" hidden
+       style="position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 1rem; background: rgba(17, 24, 21, 0.55); backdrop-filter: blur(3px);">
+    <div style="width: 100%; max-width: 30rem; padding: 1.75rem; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.25);">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+        <div>
+          <h2 id="modal-trabajador-titulo" style="margin: 0; font-size: 1.2rem; font-weight: 700; color: #111827;">Agregar trabajador</h2>
+          <p style="margin: 0.25rem 0 0; font-size: 0.8rem; color: #6b7280;">Todos los campos con <span style="color: #d93025; font-weight: 700;">*</span> son obligatorios.</p>
+        </div>
+        <button type="button" id="btn-cerrar-modal-trabajador" aria-label="Cerrar" style="background: none; border: none; font-size: 1.35rem; line-height: 1; color: #6b7280; cursor: pointer;">&times;</button>
+      </div>
+
+      <!-- Aviso dinámico si el RUT ya existía como cliente en reservas -->
+      <div id="aviso-rut-existente" style="display: none; margin-bottom: 1rem; padding: 0.75rem; border-radius: 8px; font-size: 0.8rem; line-height: 1.4;"></div>
+
+      <form id="form-nuevo-trabajador" style="display: flex; flex-direction: column; gap: 0.9rem;">
+        <div>
+          <label for="trab-rut" style="display: block; font-size: 0.8rem; font-weight: 600; color: #374151; margin-bottom: 0.35rem;">
+            RUT / Identificador <span style="color: #d93025;">*</span>
+          </label>
+          <div style="display: flex; gap: 0.5rem;">
+            <input id="trab-rut" type="text" placeholder="12.345.678-9" required
+                   style="flex: 1; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.875rem;" />
+            <button type="button" id="btn-verificar-rut"
+                    style="padding: 0.55rem 0.85rem; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.8rem; font-weight: 600; color: #1f3d33; cursor: pointer;">
+              Verificar RUT
+            </button>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div>
+            <label for="trab-nombre" style="display: block; font-size: 0.8rem; font-weight: 600; color: #374151; margin-bottom: 0.35rem;">
+              Nombre <span style="color: #d93025;">*</span>
+            </label>
+            <input id="trab-nombre" type="text" placeholder="Ej. Carlos" required
+                   style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.875rem;" />
+          </div>
+          <div>
+            <label for="trab-apellido" style="display: block; font-size: 0.8rem; font-weight: 600; color: #374151; margin-bottom: 0.35rem;">
+              Apellido <span style="color: #d93025;">*</span>
+            </label>
+            <input id="trab-apellido" type="text" placeholder="Ej. Muñoz" required
+                   style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.875rem;" />
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div>
+            <label for="trab-contacto" style="display: block; font-size: 0.8rem; font-weight: 600; color: #374151; margin-bottom: 0.35rem;">
+              Teléfono <span style="color: #d93025;">*</span>
+            </label>
+            <input id="trab-contacto" type="tel" placeholder="+56 9 1234 5678" required
+                   style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.875rem;" />
+          </div>
+          <div>
+            <label for="trab-cargo" style="display: block; font-size: 0.8rem; font-weight: 600; color: #374151; margin-bottom: 0.35rem;">
+              Cargo <span style="color: #d93025;">*</span>
+            </label>
+            <select id="trab-cargo" required
+                    style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.875rem; background: #fff;">
+              <option value="" disabled selected>Seleccionar cargo</option>
+              <option value="garzón">Garzón</option>
+              <option value="cocinero">Cocinero</option>
+              <option value="administrador">Administrador</option>
+              <option value="recepcionista">Recepcionista</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div>
+            <label for="trab-correo" style="display: block; font-size: 0.8rem; font-weight: 600; color: #374151; margin-bottom: 0.35rem;">
+              Correo de acceso <span style="color: #d93025;">*</span>
+            </label>
+            <input id="trab-correo" type="email" placeholder="nombre@alamos.cl" required
+                   style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.875rem;" />
+          </div>
+          <div>
+            <label for="trab-clave" style="display: block; font-size: 0.8rem; font-weight: 600; color: #374151; margin-bottom: 0.35rem;">
+              Contraseña <span style="color: #d93025;">*</span>
+            </label>
+            <input id="trab-clave" type="password" placeholder="••••••••" required
+                   style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.875rem;" />
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.65rem; margin-top: 0.75rem; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+          <button type="button" id="btn-cancelar-modal-trabajador"
+                  style="padding: 0.55rem 1rem; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.85rem; font-weight: 600; color: #374151; cursor: pointer;">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-guardar-trabajador"
+                  style="padding: 0.55rem 1.25rem; background: #1f3d33; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 600; color: #fff; cursor: pointer;">
+            Guardar trabajador
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" style="position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999;"></div>
+
+  <script src="horarios.js?v=2"></script>
+  <script>
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  </script>
+</body>
+</html>

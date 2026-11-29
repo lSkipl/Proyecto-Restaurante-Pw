@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reservas | Álamos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="Styles/administrador.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Badges de estado */
+    .badge-status {
+      display: inline-block;
+      padding: 0.3rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .status-aprobada {
+      background-color: #d1fae5;
+      color: #065f46;
+    }
+    .status-rechazada {
+      background-color: #fee2e2;
+      color: #991b1b;
+    }
+    .status-pendiente {
+      background-color: #fef3c7;
+      color: #92400e;
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-layout">
+    <!-- BARRA LATERAL -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header" style="padding: 1.5rem 1rem;">
+        <h2 style="margin: 0; font-size: 1.4rem; font-weight: 700; color: #fff;">Álamos</h2>
+        <p style="margin: 0.25rem 0 0; font-size: 0.85rem; color: #a3b899;">Panel de Administración</p>
+      </div>
+
+      <nav class="sidebar-nav" style="display: flex; flex-direction: column; gap: 0.5rem; padding: 0 1rem; flex-grow: 1;">
+        <a href="reservas.html" id="linkReservas" class="nav-item active" style="display: block; padding: 0.75rem 1rem; border-radius: 8px; text-decoration: none; background-color: #f4f6f0; color: #1a2e1d !important; font-weight: 700;">
+          Reservas
+        </a>
+        <a href="horarios.html" id="linkHorarios" class="nav-item" style="display: block; padding: 0.75rem 1rem; border-radius: 8px; text-decoration: none; color: #fff; font-weight: 500;">
+          Horarios y Turnos
+        </a>
+        <a href="index.html" class="nav-item" style="display: block; padding: 0.75rem 1rem; border-radius: 8px; text-decoration: none; color: #fff; font-weight: 500;">
+          Ver Sitio Web
+        </a>
+      </nav>
+
+      <div class="sidebar-footer" style="padding: 1.5rem 1rem;">
+        <a href="javascript:void(0)" id="btnCerrarSesion" class="btn-logout" style="display: block; padding: 0.75rem 1rem; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #ffb4ab; text-decoration: none; font-size: 0.9rem; font-weight: 500;">
+          Cerrar sesión
+        </a>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header>
+        <p class="eyebrow">Gestión diaria</p>
+        <h1 class="page-title">Reservas</h1>
+        <p class="page-subtitle">Revisa y gestiona las solicitudes recibidas.</p>
+      </header>
+
+      <section class="stats-grid" aria-label="Resumen">
+        <article class="card stat">
+          <p class="stat-label">Reservas de hoy</p>
+          <p id="stat-today" class="stat-value">0</p>
+          <p id="stat-approved" class="stat-hint">0 aprobadas</p>
+        </article>
+        <article class="card stat">
+          <p class="stat-label">Pendientes</p>
+          <p id="stat-pending" class="stat-value">0</p>
+          <p class="stat-hint">Requieren revisión</p>
+        </article>
+        <article class="card stat">
+          <p class="stat-label">Ocupación estimada</p>
+          <p class="stat-value">78%</p>
+          <p class="stat-hint">Servicio de cena</p>
+        </article>
+      </section>
+
+      <section class="card table-card">
+        <div class="table-header">
+          <div>
+            <h2 class="table-title">Solicitudes recientes</h2>
+            <p id="results-count" class="text-xs muted">Cargando...</p>
+          </div>
+          <div class="filters">
+            <div class="field">
+              <label for="filter-date" class="label">Fecha</label>
+              <input id="filter-date" type="date" class="input input-sm" />
+            </div>
+            <div class="field">
+              <label for="filter-status" class="label">Estado</label>
+              <select id="filter-status" class="select select-sm">
+                <option value="todos">Todos</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="aprobada">Aprobada</option>
+                <option value="rechazada">Rechazada</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Código</th>
+                <th scope="col">Cliente</th>
+                <th scope="col">Fecha</th>
+                <th scope="col">Hora</th>
+                <th scope="col">Mesa</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" style="position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999;"></div>
+
+  <!-- Modal de Información del Cliente -->
+  <div id="modal-cliente" class="modal-cliente" style="display: none;">
+    <div class="modal-contenido">
+      <span class="modal-cerrar" onclick="cerrarModalCliente()">&times;</span>
+      <h3>Detalles del Cliente</h3>
+      <hr>
+      <p><strong>Nombre:</strong> <span id="modal-nombre">-</span></p>
+      <p><strong>RUT / ID:</strong> <span id="modal-rut">-</span></p>
+      <p><strong>Teléfono / Contacto:</strong> <span id="modal-telefono">-</span></p>
+      <p><strong>Lugar / Mesa:</strong> <span id="modal-mesa">-</span></p>
+      <p><strong>Plato seleccionado:</strong> <span id="modal-plato">-</span></p>
+      <p><strong>Estado de Pago:</strong> <span id="modal-pago">-</span></p>
+      <p><strong>Total:</strong> <span id="modal-total">-</span></p>
+    </div>
+  </div>
+
+  <script src="reservas.js?v=3"></script>
+</body>
+</html>

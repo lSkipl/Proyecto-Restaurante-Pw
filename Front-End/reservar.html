@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="Styles/styles.css" />
-  <link rel="stylesheet" href="Styles/reservar.css" />
+  <link rel="stylesheet" href="Styles/reservar.css?v=3" />
 </head>
 <body>
   <header class="site-header">
@@ -53,6 +53,10 @@
 
     <div class="reserve-layout">
       <form class="card reserve-form" action="#" method="post">
+        <p class="nota-obligatorios">
+          Todos los campos marcados con <span class="obligatorio" aria-hidden="true">*</span> son obligatorios.
+        </p>
+
         <fieldset class="form-step">
           <legend class="step-header">
             <span class="step-number">1</span>
@@ -64,19 +68,19 @@
 
           <div class="form-grid">
             <div class="field">
-              <label for="nombre">Nombre</label>
+              <label for="nombre">Nombre <span class="obligatorio" aria-hidden="true">*</span></label>
               <input id="nombre" name="nombre" type="text" placeholder="Ej. Martina" autocomplete="given-name" required />
             </div>
             <div class="field">
-              <label for="apellido">Apellido</label>
+              <label for="apellido">Apellido <span class="obligatorio" aria-hidden="true">*</span></label>
               <input id="apellido" name="apellido" type="text" placeholder="Ej. González" autocomplete="family-name" required />
             </div>
             <div class="field">
-              <label for="identificador">Identificador del cliente</label>
+              <label for="identificador">Identificador del cliente <span class="obligatorio" aria-hidden="true">*</span></label>
               <input id="identificador" name="identificador" type="text" placeholder="12.345.678-9" required />
             </div>
             <div class="field">
-              <label for="telefono">Teléfono</label>
+              <label for="telefono">Teléfono <span class="obligatorio" aria-hidden="true">*</span></label>
               <input id="telefono" name="telefono" type="tel" placeholder="+56 9 1234 5678" autocomplete="tel" required />
             </div>
           </div>
@@ -95,11 +99,11 @@
 
           <div class="form-grid">
             <div class="field">
-              <label for="fecha">Fecha</label>
+              <label for="fecha">Fecha <span class="obligatorio" aria-hidden="true">*</span></label>
               <input id="fecha" name="fecha" type="date" required />
             </div>
             <div class="field">
-              <label for="hora">Hora</label>
+              <label for="hora">Hora <span class="obligatorio" aria-hidden="true">*</span></label>
               <select id="hora" name="hora" required>
                 <option value="" disabled selected>Seleccionar hora</option>
                 <option>12:30</option>
@@ -111,14 +115,13 @@
               </select>
             </div>
             <div class="field">
-              <label for="plato">Plato seleccionado</label>
-              <!-- Menú cargado dinámicamente desde MongoDB mediante reservar.js -->
+              <label for="plato">Plato seleccionado <span class="obligatorio" aria-hidden="true">*</span></label>
               <select id="plato" name="plato" required>
                 <option value="" disabled selected>Cargando menú...</option>
               </select>
             </div>
             <div class="field">
-              <label for="lugar">Mesa o lugar disponible</label>
+              <label for="lugar">Mesa o lugar disponible <span class="obligatorio" aria-hidden="true">*</span></label>
               <select id="lugar" name="lugar" required>
                 <option value="" disabled selected>Seleccionar lugar</option>
                 <option>Salón principal</option>
@@ -174,9 +177,48 @@
     </div>
   </main>
 
- 
-   
-  <script src="reservar.js"></script>
-  <script src="reservar.js?v=1"></script>
+  <!-- Modal de Confirmación / Notificación -->
+  <div id="reserva-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-titulo" hidden>
+    <div class="modal-card">
+      <div id="modal-icono" class="modal-icon modal-icon-success" aria-hidden="true">✓</div>
+      <h2 id="modal-titulo" class="modal-title">¡La reserva fue un éxito!</h2>
+      <p id="modal-subtitulo" class="modal-subtitle">
+        Tu solicitud quedó registrada y se encuentra pendiente de aprobación.
+      </p>
+
+      <div id="modal-detalles" class="modal-details">
+        <div class="modal-row">
+          <span>Cliente</span>
+          <strong id="modal-cliente">--</strong>
+        </div>
+        <div class="modal-row">
+          <span>Lugar</span>
+          <strong id="modal-lugar">--</strong>
+        </div>
+        <div class="modal-row">
+          <span>Fecha y hora</span>
+          <strong id="modal-horario">--</strong>
+        </div>
+        <div class="modal-row">
+          <span>Plato seleccionado</span>
+          <strong id="modal-plato">--</strong>
+        </div>
+        <div class="modal-row modal-row-code">
+          <span>Código de seguimiento</span>
+          <div class="code-box">
+            <code id="modal-codigo">--</code>
+            <button type="button" id="btn-copiar-codigo" class="btn-copy" title="Copiar código">Copiar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <a id="modal-btn-consultar" href="consultar.html" class="btn btn-outline btn-sm">Consultar reserva</a>
+        <button type="button" id="modal-btn-cerrar" class="btn btn-primary btn-sm">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="reservar.js?v=2"></script>
 </body>
 </html>

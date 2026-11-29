@@ -188,6 +188,12 @@ body {
   margin-bottom: 0.5rem;
 }
 
+.obligatorio {
+  color: #d93025;
+  font-weight: 700;
+  margin-left: 0.15rem;
+}
+
 .form-group input {
   width: 100%;
   padding: 0.75rem 1rem;

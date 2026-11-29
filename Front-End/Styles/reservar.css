@@ -1,4 +1,3 @@
-
 .reserve {
   padding-block: 2.5rem 4rem;
 }
@@ -36,6 +35,18 @@
 .reserve-form {
   flex: 1;
   padding: 1.5rem;
+}
+
+.nota-obligatorios {
+  margin: 0 0 1.5rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.obligatorio {
+  color: #d93025;
+  font-weight: 700;
+  margin-left: 0.15rem;
 }
 
 .form-step {
@@ -164,7 +175,6 @@ button.btn {
   box-shadow: 0 8px 18px -6px rgb(31 61 51 / 0.5);
 }
 
-
 .summary {
   padding: 1rem;
   align-self: flex-start;
@@ -249,6 +259,163 @@ button.btn {
   font-size: 0.6875rem;
   line-height: 1.5;
   color: var(--muted);
+}
+
+/* --- Modal de Confirmación y Avisos --- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(17 24 21 / 0.55);
+  backdrop-filter: blur(3px);
+  animation: modalFadeIn 0.2s ease-out;
+}
+
+.modal-backdrop[hidden],
+.modal-card [hidden] {
+  display: none !important;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 28rem;
+  padding: 1.75rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  box-shadow: 0 20px 40px -15px rgb(0 0 0 / 0.25);
+  text-align: center;
+}
+
+.modal-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.modal-icon-success {
+  background: #dbe5df;
+  color: var(--primary);
+}
+
+.modal-icon-warning {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.modal-subtitle {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.modal-details {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #faf9f6;
+  text-align: left;
+}
+
+.modal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.45rem;
+  font-size: 0.8125rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.modal-row:first-child {
+  padding-top: 0;
+}
+
+.modal-row span {
+  color: var(--muted);
+}
+
+.modal-row strong {
+  font-weight: 600;
+  text-align: right;
+}
+
+.modal-row-code {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding-top: 0.65rem;
+}
+
+.code-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  background: var(--card);
+  border: 1px dashed #b9c4be;
+  border-radius: 0.4rem;
+}
+
+.code-box code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--primary);
+  word-break: break-all;
+}
+
+.btn-copy {
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  background: #eef3f0;
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-copy:hover {
+  background: #dbe5df;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.5rem;
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 @media (min-width: 640px) {

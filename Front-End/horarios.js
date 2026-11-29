@@ -42,16 +42,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   const btnGuardar = document.getElementById("save-btn") 
                   || Array.from(document.querySelectorAll("button, a, span")).find(el => el.textContent.trim().toLowerCase().includes("guardar cambios"));
 
+  const btnAbrirModalTrabajador = document.getElementById("btn-abrir-modal-trabajador");
+
   if (!esAdmin) {
     const linkReservas = document.getElementById("linkReservas");
     if (linkReservas) linkReservas.style.display = "none";
 
     if (btnGuardar) btnGuardar.style.display = "none";
-  } else if (btnGuardar) {
-    btnGuardar.onclick = (e) => {
-      e.preventDefault();
-      guardarHorarios();
-    };
+    if (btnAbrirModalTrabajador) btnAbrirModalTrabajador.style.display = "none";
+  } else {
+    if (btnGuardar) {
+      btnGuardar.onclick = (e) => {
+        e.preventDefault();
+        guardarHorarios();
+      };
+    }
+    configurarModalTrabajador(usuario, esAdmin);
   }
 
   await cargarTrabajadores(usuario, esAdmin);
@@ -72,8 +78,209 @@ function configurarBotonCerrar(usuario) {
   }
 }
 
-// Carga del selector de trabajadores
-async function cargarTrabajadores(usuarioLogueado, esAdmin) {
+/* --- Gestión del Modal: Agregar / Vincular Trabajador --- */
+function configurarModalTrabajador(usuarioLogueado, esAdmin) {
+  const modal = document.getElementById("modal-trabajador");
+  const btnAbrir = document.getElementById("btn-abrir-modal-trabajador");
+  const btnCerrar = document.getElementById("btn-cerrar-modal-trabajador");
+  const btnCancelar = document.getElementById("btn-cancelar-modal-trabajador");
+  const form = document.getElementById("form-nuevo-trabajador");
+  const inputRut = document.getElementById("trab-rut");
+  const btnVerificarRut = document.getElementById("btn-verificar-rut");
+
+  if (!modal || !btnAbrir || !form) return;
+
+  const abrirModal = () => {
+    form.reset();
+    limpiarAvisoRut();
+    const btnSubmit = document.getElementById("btn-guardar-trabajador");
+    if (btnSubmit) btnSubmit.disabled = false;
+    modal.hidden = false;
+    modal.style.display = "flex";
+    if (inputRut) inputRut.focus();
+  };
+
+  const cerrarModal = () => {
+    modal.hidden = true;
+    modal.style.display = "none";
+  };
+
+  btnAbrir.addEventListener("click", abrirModal);
+  if (btnCerrar) btnCerrar.addEventListener("click", cerrarModal);
+  if (btnCancelar) btnCancelar.addEventListener("click", cerrarModal);
+
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) cerrarModal();
+  });
+
+  // Verificación de RUT (manual con el botón o automática al salir del input)
+  if (btnVerificarRut && inputRut) {
+    btnVerificarRut.addEventListener("click", () => verificarRutEnBD(inputRut.value));
+    inputRut.addEventListener("blur", () => {
+      if (inputRut.value.trim().length >= 7) {
+        verificarRutEnBD(inputRut.value);
+      }
+    });
+  }
+
+  // Envío del formulario para registrar o vincular trabajador
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const rut = document.getElementById("trab-rut")?.value.trim() || "";
+    const nombre = document.getElementById("trab-nombre")?.value.trim() || "";
+    const apellido = document.getElementById("trab-apellido")?.value.trim() || "";
+    const contacto = document.getElementById("trab-contacto")?.value.trim() || "";
+    const cargo = document.getElementById("trab-cargo")?.value || "";
+    const correo = document.getElementById("trab-correo")?.value.trim() || "";
+    const clave = document.getElementById("trab-clave")?.value.trim() || "";
+
+    if (!rut || !nombre || !apellido || !contacto || !cargo || !correo || !clave) {
+      mostrarAvisoRut("Por favor completa todos los campos obligatorios (*).", "error");
+      return;
+    }
+
+    const btnSubmit = document.getElementById("btn-guardar-trabajador");
+    const textoOriginal = btnSubmit ? btnSubmit.textContent : "Guardar trabajador";
+    if (btnSubmit) {
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = "Guardando...";
+    }
+
+    try {
+      const res = await fetch(`${API_URL}/Trabajadores/Crear`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "ngrok-skip-browser-warning": "true"
+        },
+        body: JSON.stringify({
+          rut,
+          nombre,
+          apellido,
+          contacto,
+          correo,
+          clave,
+          cargo
+        })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        mostrarAvisoRut(data.detail || "No se pudo registrar el trabajador.", "error");
+        return;
+      }
+
+      cerrarModal();
+      mostrarToast(data.mensaje || "Trabajador registrado con éxito.", "success");
+
+      // Recargar selector y dejar seleccionado al trabajador recién agregado
+      await cargarTrabajadores(usuarioLogueado, esAdmin, data.id_usuario);
+
+    } catch (err) {
+      console.error("Error creando trabajador:", err);
+      mostrarAvisoRut("Error de conexión con el servidor al guardar.", "error");
+    } finally {
+      if (btnSubmit) {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = textoOriginal;
+      }
+    }
+  });
+}
+
+async function verificarRutEnBD(rutRaw) {
+  const rut = (rutRaw || "").trim();
+  if (!rut) {
+    mostrarAvisoRut("Ingresa un RUT válido para verificar.", "warning");
+    return;
+  }
+
+  const btnSubmit = document.getElementById("btn-guardar-trabajador");
+
+  try {
+    const res = await fetch(`${API_URL}/Trabajadores/BuscarRut/${encodeURIComponent(rut)}`, {
+      headers: { "ngrok-skip-browser-warning": "true" }
+    });
+
+    if (!res.ok) return;
+    const info = await res.json();
+
+    if (!info.existe) {
+      mostrarAvisoRut("RUT nuevo: se creará un registro unificado en la colección usuario.", "info");
+      if (btnSubmit) btnSubmit.disabled = false;
+      return;
+    }
+
+    if (info.es_trabajador) {
+      mostrarAvisoRut(
+        `Este RUT ya está registrado como trabajador (${info.nombre} ${info.apellido} — ${info.cargo}). No se puede duplicar.`,
+        "error"
+      );
+      if (btnSubmit) btnSubmit.disabled = true;
+      return;
+    }
+
+    // Existe como cliente (hizo reservas previas) -> autocompletar y permitir vincular
+    const inputNombre = document.getElementById("trab-nombre");
+    const inputApellido = document.getElementById("trab-apellido");
+    const inputContacto = document.getElementById("trab-contacto");
+
+    if (inputNombre && info.nombre) inputNombre.value = info.nombre;
+    if (inputApellido && info.apellido) inputApellido.value = info.apellido;
+    if (inputContacto && info.contacto) inputContacto.value = info.contacto;
+
+    if (btnSubmit) btnSubmit.disabled = false;
+    mostrarAvisoRut(
+      `Cliente encontrado (${info.nombre} ${info.apellido}). Al guardar se vinculará su perfil de trabajador al mismo registro sin duplicar usuarios.`,
+      "success"
+    );
+  } catch (err) {
+    console.error("Error verificando RUT:", err);
+  }
+}
+
+function mostrarAvisoRut(mensaje, tipo) {
+  const box = document.getElementById("aviso-rut-existente");
+  if (!box) return;
+
+  const estilos = {
+    success: "background: #e6f4ea; color: #137333; border: 1px solid #ceead6;",
+    error: "background: #fce8e6; color: #c5221f; border: 1px solid #fad2cf;",
+    warning: "background: #fef7e0; color: #b06000; border: 1px solid #feefc3;",
+    info: "background: #eef3f0; color: #1f3d33; border: 1px solid #cfdcd5;"
+  };
+
+  box.style.cssText = `display: block; margin-bottom: 1rem; padding: 0.75rem; border-radius: 8px; font-size: 0.8rem; line-height: 1.4; ${estilos[tipo] || estilos.info}`;
+  box.textContent = mensaje;
+}
+
+function limpiarAvisoRut() {
+  const box = document.getElementById("aviso-rut-existente");
+  if (box) {
+    box.style.display = "none";
+    box.textContent = "";
+  }
+}
+
+function mostrarToast(mensaje, tipo = "success") {
+  const container = document.getElementById("toast-container");
+  if (!container) return;
+
+  const toast = document.createElement("div");
+  const bg = tipo === "error" ? "#c5221f" : "#1f3d33";
+  toast.style.cssText = `background: ${bg}; color: #fff; padding: 0.85rem 1.25rem; border-radius: 8px; font-size: 0.875rem; font-weight: 500; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2); margin-top: 0.5rem;`;
+  toast.textContent = mensaje;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.remove();
+  }, 4000);
+}
+
+/* --- Carga del selector de trabajadores --- */
+async function cargarTrabajadores(usuarioLogueado, esAdmin, idSeleccionar = null) {
   const select = document.getElementById("worker") || document.querySelector("select");
   if (!select) return;
 
@@ -98,9 +305,9 @@ async function cargarTrabajadores(usuarioLogueado, esAdmin) {
       });
 
       if (listaTrabajadores.length > 0) {
-        const primerId = listaTrabajadores[0].Id_Usuario || listaTrabajadores[0].id;
-        select.value = primerId;
-        await cargarHorarios(primerId, esAdmin);
+        const idActivo = idSeleccionar || listaTrabajadores[0].Id_Usuario || listaTrabajadores[0].id;
+        select.value = idActivo;
+        await cargarHorarios(idActivo, esAdmin);
       } else {
         select.innerHTML = '<option value="" disabled selected>No hay trabajadores activos</option>';
       }
@@ -245,7 +452,7 @@ window.eliminarTurno = function(dia) {
 async function guardarHorarios() {
   const select = document.getElementById("worker") || document.querySelector("select");
   if (!select || !select.value) {
-    alert("Por favor selecciona un trabajador primero.");
+    mostrarToast("Por favor selecciona un trabajador primero.", "error");
     return;
   }
 
@@ -268,13 +475,13 @@ async function guardarHorarios() {
     const data = await res.json();
 
     if (res.ok) {
-      alert("Turnos guardados exitosamente en MongoDB.");
+      mostrarToast("Turnos guardados exitosamente en MongoDB.", "success");
       turnosActuales = horariosAGuardar;
     } else {
-      alert(`Error al guardar: ${data.detail || "No se pudo actualizar."}`);
+      mostrarToast(`Error al guardar: ${data.detail || "No se pudo actualizar."}`, "error");
     }
   } catch (e) {
     console.error("Error al guardar turnos:", e);
-    alert("Error de conexión al guardar los turnos.");
+    mostrarToast("Error de conexión al guardar los turnos.", "error");
   }
 }
